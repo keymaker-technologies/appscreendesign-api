@@ -1,0 +1,3424 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AppScreenDesign API",
+    "version": "1.0.0",
+    "summary": "REST surface behind the AppScreenDesign editor and the remote MCP server.",
+    "description": "Create, edit, localize and export App Store and Google Play screenshots as editable scenes. Every project is a layered scene document, so an agent or a script edits text, devices, images and 3D lighting rather than flattening pixels.\n\n**Authentication.** Server-to-server calls use a scoped API key in `Authorization: Bearer <key>`. Interactive clients use the remote MCP endpoint `https://appscreendesign.com/mcp` with OAuth 2.1 + PKCE. Call `GET /v1/auth/me` first to learn which scopes and projects a credential can touch.\n\n**Revisions.** Writes to projects, panels and scenes require `expectedRevision`. If someone edits the same project in the browser, the write is rejected instead of overwriting their work — reread, reconcile, retry.",
+    "contact": {
+      "name": "Keymaker Technologies LLC",
+      "email": "support@appscreendesign.com",
+      "url": "https://appscreendesign.com"
+    },
+    "license": {
+      "name": "Commercial API, documentation CC BY 4.0",
+      "url": "https://appscreendesign.com/terms/"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://appscreendesign.com",
+      "description": "Production"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Catalog",
+      "description": "Read-only discovery: families, templates, fonts, elements, artwork, controls and locales. Most of it works without a credential."
+    },
+    {
+      "name": "Authentication",
+      "description": "Account and session endpoints. API-key clients only need `GET /v1/auth/me`."
+    },
+    {
+      "name": "Projects",
+      "description": "Project lifecycle and project-level copy."
+    },
+    {
+      "name": "Panels and scenes",
+      "description": "Per-screen ordering, scene documents, previews and connected panoramas."
+    },
+    {
+      "name": "Assets",
+      "description": "Uploads. Binds persisted asset keys, never local file paths."
+    },
+    {
+      "name": "Localization",
+      "description": "Per-locale copy and overrides across the 50 supported store locales."
+    },
+    {
+      "name": "Candidates",
+      "description": "Compare several template directions before committing to one."
+    },
+    {
+      "name": "Renders",
+      "description": "Store exports: queue, poll, inspect and download."
+    },
+    {
+      "name": "API keys",
+      "description": "Scoped credentials for scripts and agents."
+    },
+    {
+      "name": "Billing",
+      "description": "Plan, quota and payment management."
+    },
+    {
+      "name": "OAuth",
+      "description": "Client authorizations used by the remote MCP endpoint."
+    },
+    {
+      "name": "Sharing",
+      "description": "Expiring review links."
+    }
+  ],
+  "paths": {
+    "/v1/artwork": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List bundled artwork",
+        "description": "First-party artwork assets and their licensing terms.",
+        "operationId": "get-artwork",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/auth/google/callback": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Google sign-in callback",
+        "description": "Completes the PKCE flow and establishes the session.",
+        "operationId": "get-auth-google-callback",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/google/start": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Start Google sign-in",
+        "description": "Begins the PKCE flow used by the browser app.",
+        "operationId": "get-auth-google-start",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign in",
+        "description": "Password sign-in. Returns a session cookie; API clients should use a scoped API key instead.",
+        "operationId": "post-auth-login",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign out",
+        "description": "Invalidates the current session.",
+        "operationId": "post-auth-logout",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/me": {
+      "delete": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Delete the account",
+        "description": "Permanently removes the signed-in account and its projects. Requires a session credential, not a scoped API key.",
+        "operationId": "delete-auth-me",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Read the current identity",
+        "description": "Returns the account behind the credential plus `access.scopes`, `access.projectIds` and `access.expiresAt`. Call this first; do not assume a key can write.",
+        "operationId": "get-auth-me",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/auth/me/export": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Export account data",
+        "description": "Machine-readable export of the account record and owned projects.",
+        "operationId": "get-auth-me-export",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/auth/onboarding/complete": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Complete onboarding",
+        "description": "Marks first-run onboarding as finished for the account.",
+        "operationId": "post-auth-onboarding-complete",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/options": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Read sign-in options",
+        "description": "Which sign-in methods are enabled: password, Google, and whether signup is open.",
+        "operationId": "get-auth-options",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/password/change": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Change a password",
+        "description": "Changes the password for the signed-in account after re-authentication.",
+        "operationId": "post-auth-password-change",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Request a password reset",
+        "description": "Sends a reset link when the address exists. The response does not disclose whether it does.",
+        "operationId": "post-auth-password-forgot",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Reset a password",
+        "description": "Completes a reset with the token from the email.",
+        "operationId": "post-auth-password-reset",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/signup": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Create an account",
+        "description": "Creates an account and triggers the verification email.",
+        "operationId": "post-auth-signup",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/verification/confirm": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Confirm an email address",
+        "description": "Completes email verification with the token from the message.",
+        "operationId": "post-auth-verification-confirm",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/auth/verification/resend": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Resend verification email",
+        "description": "Sends a fresh verification message, rate limited per address.",
+        "operationId": "post-auth-verification-resend",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/billing/checkout": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Start checkout",
+        "description": "Creates a checkout session for a plan change.",
+        "operationId": "post-billing-checkout",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/portal": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Open the billing portal",
+        "description": "Returns a portal URL for payment method and invoice management.",
+        "operationId": "post-billing-portal",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/billing/summary": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Read billing summary",
+        "description": "Current plan, quota usage and renewal date for the account.",
+        "operationId": "get-billing-summary",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/billing/sync": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Sync billing state",
+        "description": "Reconciles local plan state with the payment provider after a webhook was missed.",
+        "operationId": "post-billing-sync",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Read a candidate",
+        "description": "Candidate metadata, its panels and the score or rationale returned by the comparison pass.",
+        "operationId": "get-candidates-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/candidates/{id}/choices/{choice}/panels/{position}": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Read a candidate panel",
+        "description": "Scene document for one candidate panel, so it can be reviewed before applying.",
+        "operationId": "get-candidates-id-choices-choice-panels-position",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "choice",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/candidates/{id}/contact-sheet": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Render a contact sheet",
+        "description": "One image showing the candidate set side by side. A review artifact, not a store export.",
+        "operationId": "get-candidates-id-contact-sheet",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/controls/3d": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read 3D controls",
+        "description": "Supported 3D scene properties: camera, device pose, lighting, floor and shadow settings.",
+        "operationId": "get-controls-3d",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/controls/text": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read text controls",
+        "description": "Supported text layer properties and their bounds: size, weight, alignment, line height, letter spacing and formatting ranges.",
+        "operationId": "get-controls-text",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/elements": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List elements",
+        "description": "Reusable stickers, shapes, badges and bundled artwork that scenes can reference.",
+        "operationId": "get-elements",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/families": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List store output families",
+        "description": "Every export family the renderer supports: iPhone 6.9\", iPhone Duo outer and inner, iPad Pro 13\" portrait and landscape, Apple Watch, Mac, Apple Vision Pro, Google Play phone and tablet, and the 1024x500 Play feature graphic. Each entry carries the canvas size the export produces.",
+        "operationId": "get-families",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/fonts": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List fonts",
+        "description": "Typefaces available to text layers, with the family names used in scene documents.",
+        "operationId": "get-fonts",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/keys": {
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "List API keys",
+        "description": "Keys issued for the account with their scopes, project scope and expiry. Key material itself is never returned.",
+        "operationId": "get-keys",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Create an API key",
+        "description": "Issues a scoped key. The secret is returned once; store it in an environment variable or secret manager.",
+        "operationId": "post-keys",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/keys/{id}": {
+      "delete": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Revoke an API key",
+        "description": "Revokes a key immediately.",
+        "operationId": "delete-keys-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/keys/options": {
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Read key options",
+        "description": "Available scopes and the project scoping rules that can be applied to a new key.",
+        "operationId": "get-keys-options",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/localizations": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List locales",
+        "description": "The 50 App Store Connect and Google Play locales, including RTL and CJK sets, with the codes used by every locale-scoped endpoint.",
+        "operationId": "get-localizations",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/oauth/connections": {
+      "get": {
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "List connections",
+        "description": "OAuth clients the account has authorized, with the scopes each was granted.",
+        "operationId": "get-oauth-connections",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/oauth/connections/{id}": {
+      "delete": {
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Revoke a connection",
+        "description": "Revokes an authorized client. Its tokens stop working immediately.",
+        "operationId": "delete-oauth-connections-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/oauth/requests/{id}": {
+      "get": {
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Read an authorization request",
+        "description": "Pending authorization request details, used by the consent screen.",
+        "operationId": "get-oauth-requests-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Answer an authorization request",
+        "description": "Approves or denies a pending authorization request.",
+        "operationId": "post-oauth-requests-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List projects",
+        "description": "Projects the credential can read, newest first, with their active family, locale count and revision.",
+        "operationId": "get-projects",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Create a project",
+        "description": "Creates a project for one output family. Pass `blank-canvas` to start from an empty layered scene, or a template id to start from a reviewed composition. Requires the `projects:create` scope and all-project access.",
+        "operationId": "post-projects",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}": {
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Delete a project",
+        "description": "Removes the project and its stored assets.",
+        "operationId": "delete-projects-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Read a project",
+        "description": "Project metadata plus the current `revision`. Use the revision you read as `expectedRevision` on the next write.",
+        "operationId": "get-projects-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Update project copy or settings",
+        "description": "Updates project-level copy tokens, name and settings. Requires `expectedRevision`; a stale write is rejected instead of silently overwriting concurrent browser edits.",
+        "operationId": "patch-projects-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/assets": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "List project assets",
+        "description": "Uploaded captures and artwork with their persisted keys. Bind these keys to slots; do not assume a local filesystem path exists on the server.",
+        "operationId": "get-projects-id-assets",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Upload an asset",
+        "description": "Accepts a binary upload and returns the persisted asset key. Use this when the client can send the bytes directly.",
+        "operationId": "post-projects-id-assets",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/assets/{key}": {
+      "delete": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Delete an asset",
+        "description": "Removes a stored asset. Panels referencing it start reporting a missing image.",
+        "operationId": "delete-projects-id-assets-key",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Read an asset",
+        "description": "Metadata and content type for one stored asset key.",
+        "operationId": "get-projects-id-assets-key",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/candidates": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Create template candidates",
+        "description": "Produces candidate compositions for the project so several directions can be compared before one is chosen.",
+        "operationId": "post-projects-id-candidates",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/candidates/{candidateId}/apply": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "summary": "Apply a candidate",
+        "description": "Applies one candidate to the project and returns the new revision.",
+        "operationId": "post-projects-id-candidates-candidate-d-apply",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/image-grid": {
+      "post": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Compose an image grid",
+        "description": "Builds a grid composition from supplied images inside one panel.",
+        "operationId": "post-projects-id-image-grid",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/inputs": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Read outstanding inputs",
+        "description": "What the project still needs before every panel can render: missing captures, empty copy slots and unresolved artwork.",
+        "operationId": "get-projects-id-inputs",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/localizations": {
+      "get": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Read project locales",
+        "description": "Per-locale state for the project: which locales have copy, captures and layout overrides.",
+        "operationId": "get-projects-id-localizations",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Add locales",
+        "description": "Enables one or more store locales on the project.",
+        "operationId": "post-projects-id-localizations",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/localizations/{locale}": {
+      "get": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Read one locale",
+        "description": "Copy and override state for a single locale.",
+        "operationId": "get-projects-id-localizations-locale",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Write one locale",
+        "description": "Sets copy and layout overrides for one locale without touching any other locale.",
+        "operationId": "put-projects-id-localizations-locale",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/localizations/documents": {
+      "get": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Read localization documents",
+        "description": "The translatable document set for the project, suitable for handing to a translation pass.",
+        "operationId": "get-projects-id-localizations-documents",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Write localization documents",
+        "description": "Writes translated documents back, keeping each string scoped to its locale and panel.",
+        "operationId": "put-projects-id-localizations-documents",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/localizations/fill": {
+      "post": {
+        "tags": [
+          "Localization"
+        ],
+        "summary": "Fill locales from a source",
+        "description": "Copies copy from one locale into other enabled locales as a starting point for translation.",
+        "operationId": "post-projects-id-localizations-fill",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/panels": {
+      "put": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Set the panel order",
+        "description": "Replaces the ordered panel list: add, remove, reorder or duplicate screens. Requires `expectedRevision`.",
+        "operationId": "put-projects-id-panels",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/panels/{position}/preview": {
+      "post": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Preview a panel",
+        "description": "Renders the panel at export scale and returns warnings for missing images, clipped or overlapping text, unreadable contrast and out-of-safe-area content. A save that previews with a warning is still saved.",
+        "operationId": "post-projects-id-panels-position-preview",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/panels/{position}/scene": {
+      "get": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Read a panel scene",
+        "description": "The full scene document for one panel: canvas, background, background layers, panorama settings, studio settings and every layer with its id, geometry and type.",
+        "operationId": "get-projects-id-panels-position-scene",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Write a panel scene",
+        "description": "Authors a complete scene for one panel. Preserve layer ids and untouched properties; the write replaces the panel's scene as a whole and requires `expectedRevision`.",
+        "operationId": "put-projects-id-panels-position-scene",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/panels/{position}/template": {
+      "post": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Apply a template to one panel",
+        "description": "Swaps one panel onto a template while leaving the other panels and the project copy intact.",
+        "operationId": "post-projects-id-panels-position-template",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/panels/connect": {
+      "post": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Connect adjacent panels",
+        "description": "Joins neighbouring panels into a panoramic span so one composition continues across the store carousel.",
+        "operationId": "post-projects-id-panels-connect",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/render": {
+      "post": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "Start a render",
+        "description": "Queues a store export for the project in the requested family and locale. Pass `reuse: true` with the latest revision to avoid re-rendering unchanged panels. Requires `renders:create`.",
+        "operationId": "post-projects-id-render",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/renders": {
+      "get": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "List project renders",
+        "description": "Render jobs for the project with status, family, locale and timestamps.",
+        "operationId": "get-projects-id-renders",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/shared-image": {
+      "put": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Span one image across panels",
+        "description": "Binds a single image across adjacent panels, keeping the crop continuous across the seam.",
+        "operationId": "put-projects-id-shared-image",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/template/apply": {
+      "post": {
+        "tags": [
+          "Panels and scenes"
+        ],
+        "summary": "Apply a template to the project",
+        "description": "Applies a template across the project's panels and returns the resulting revision.",
+        "operationId": "post-projects-id-template-apply",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/templates/refresh": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Refresh pinned templates",
+        "description": "Re-resolves pinned template references against the current catalogue so a project picks up template fixes without losing its edits.",
+        "operationId": "post-projects-id-templates-refresh",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/upload-ticket": {
+      "post": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "Create an upload ticket",
+        "description": "Issues a short-lived ticket for clients that cannot send binary bodies directly, such as hosts that only expose attachment references.",
+        "operationId": "post-projects-id-upload-ticket",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/renders": {
+      "get": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "List renders",
+        "description": "Renders across the projects the credential can read.",
+        "operationId": "get-renders",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      }
+    },
+    "/v1/renders/{id}": {
+      "get": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "Read a render",
+        "description": "Status of one render job: `queued`, `running`, `done` or `failed`, with the per-panel results once finished.",
+        "operationId": "get-renders-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/renders/{id}/panels/{position}": {
+      "get": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "Read a rendered panel",
+        "description": "The rendered image for one panel, authenticated so exports are not public URLs.",
+        "operationId": "get-renders-id-panels-position",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/renders/{id}/zip": {
+      "get": {
+        "tags": [
+          "Renders"
+        ],
+        "summary": "Download the render ZIP",
+        "description": "The complete export set as a ZIP archive addressed by render id.",
+        "operationId": "get-renders-id-zip",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/shares": {
+      "post": {
+        "tags": [
+          "Sharing"
+        ],
+        "summary": "Create a share link",
+        "description": "Creates a scoped, expiring review link for a project or render set.",
+        "operationId": "post-shares",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/shares/{id}": {
+      "delete": {
+        "tags": [
+          "Sharing"
+        ],
+        "summary": "Revoke a share link",
+        "description": "Revokes a review link so it stops resolving.",
+        "operationId": "delete-shares-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/templates": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List templates",
+        "description": "Template catalogue with ids, names, categories and the family each one was authored for. Filter with `family` so a template is never offered for a canvas it does not fit.",
+        "operationId": "get-templates",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/templates/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read one template",
+        "description": "Full template definition, including every panel of a connected sequence. Pass `family` and `panelIndex` to read a specific panel of a multi-screen composition.",
+        "operationId": "get-templates-id",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/templates/{id}/inputs": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read a template's required inputs",
+        "description": "The inputs a template expects before it can render: captures, copy slots, artwork and device choices. Read this before creating a project so missing pieces are known up front.",
+        "operationId": "get-templates-id-inputs",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Scoped API key: `Authorization: Bearer asd_live_...`."
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "description": "Used by the remote MCP endpoint and browser clients.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://appscreendesign.com/oauth/authorize",
+            "tokenUrl": "https://appscreendesign.com/oauth/token",
+            "scopes": {
+              "projects:read": "Read projects, panels, assets metadata and renders.",
+              "projects:create": "Create projects, with all-project access.",
+              "projects:write": "Edit panels, scenes and project copy.",
+              "assets:write": "Upload and delete project assets.",
+              "candidates:create": "Create and apply template candidates.",
+              "renders:create": "Start server-side exports.",
+              "renders:read": "Read render status and download exported panels."
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}
