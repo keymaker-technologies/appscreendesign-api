@@ -74,6 +74,10 @@
     {
       "name": "Sharing",
       "description": "Expiring review links."
+    },
+    {
+      "name": "Other",
+      "description": "Endpoints without a curated description yet."
     }
   ],
   "paths": {
@@ -1176,7 +1180,31 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "projectIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "expiresInDays": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
               }
             }
           }
@@ -1527,7 +1555,43 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Project name, also the archive name."
+                  },
+                  "templateId": {
+                    "type": "string",
+                    "description": "Template id from `GET /v1/templates`. Omit for a blank canvas."
+                  },
+                  "families": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Device tabs to create, e.g. [\"iphone\", \"ipad\"]. Defaults to [\"iphone\"]."
+                  },
+                  "familyTemplates": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Per-family starting template, when one template cannot cover every tab."
+                  },
+                  "copy": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Copy keyed by locale, e.g. {\"en-US\": {\"titles\": [\"...\"]}}."
+                  },
+                  "mainLocalization": {
+                    "type": "string",
+                    "description": "Store locale the project is authored in. Defaults to en-US."
+                  }
+                }
               }
             }
           }
@@ -1655,7 +1719,41 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "families": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Replace the enabled device tabs."
+                  },
+                  "templateId": {
+                    "type": "string"
+                  },
+                  "copy": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "background": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
               }
             }
           }
@@ -2002,7 +2100,26 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "grid"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "grid": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Grid composition of uploaded captures into one image layer."
+                  }
+                }
               }
             }
           }
@@ -2131,7 +2248,30 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "locales"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "locales": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  },
+                  "fillFromMain": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Clone the main locale's copy into the new locales. This copies text; it does not translate."
+                  }
+                }
               }
             }
           }
@@ -2427,7 +2567,161 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "panels"
+                ],
+                "description": "The panel list is shared by every device tab and this call replaces it. Send every family's panels, or set `familyScope` to rewrite one tab. A payload that carries some families but omits another is refused with `400 family_drop_requires_confirmation` unless `dropFamilies` is true.",
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "locale": {
+                    "type": "string",
+                    "description": "Localization to edit. Omit for the project's main locale."
+                  },
+                  "familyScope": {
+                    "type": "string",
+                    "description": "Replace only this device tab's panels and keep the other tabs. Panels written this way are tagged with it."
+                  },
+                  "dropFamilies": {
+                    "type": "boolean",
+                    "description": "Confirms that omitting a family's panels is intended and that tab should be deleted."
+                  },
+                  "templateId": {
+                    "type": "string"
+                  },
+                  "familyTemplates": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "copy": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "background": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "panels": {
+                    "type": "array",
+                    "maxItems": 190,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "position"
+                      ],
+                      "description": "One screen. Field names match what `GET /v1/projects/{id}` returns, so a read can be edited and written back without translation.",
+                      "properties": {
+                        "position": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 190,
+                          "description": "1-based position across the whole list; positions must be 1..n with no gaps."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable panel identity. Omit to let the server assign one."
+                        },
+                        "family": {
+                          "type": "string",
+                          "description": "Device tab this panel belongs to. Absent means the project's first family."
+                        },
+                        "screen": {
+                          "type": "string",
+                          "description": "Label for the panel; also the export filename."
+                        },
+                        "asset_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Uploaded asset key bound as the screenshot. Null for a designed slide."
+                        },
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "light",
+                            "dark"
+                          ]
+                        },
+                        "template_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Per-panel template. Null follows the project."
+                        },
+                        "scene_index": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Which scene of a multi-panel template this panel shows."
+                        },
+                        "hero_group": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Connected panorama group this panel belongs to."
+                        },
+                        "slots": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "Per-panel binding of template slots to panel ids."
+                        },
+                        "edits": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "description": "This panel's own layer edits.",
+                          "properties": {
+                            "patchLayers": {
+                              "type": "object",
+                              "additionalProperties": true
+                            },
+                            "addLayers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": true
+                              }
+                            },
+                            "removeLayers": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "assetSlots": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "background": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "additionalProperties": true,
+                          "description": "Panel background; null unlinks the panel from the project background."
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -2478,7 +2772,30 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  },
+                  "maxSide": {
+                    "type": "integer",
+                    "minimum": 240,
+                    "maximum": 1600,
+                    "default": 900,
+                    "description": "Longest side of the draft PNG in pixels."
+                  }
+                }
               }
             }
           }
@@ -2583,7 +2900,29 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "scene"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "locale": {
+                    "type": "string"
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "scene": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "A complete SceneDoc: canvas, background and layers."
+                  }
+                }
               }
             }
           }
@@ -2642,7 +2981,27 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "templateId"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "templateId": {
+                    "type": "string"
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "locale": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -2701,7 +3060,34 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "family",
+                  "positions"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "family": {
+                    "type": "string"
+                  },
+                  "positions": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "minItems": 2,
+                    "maxItems": 3
+                  },
+                  "groupId": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -2752,7 +3138,32 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": true
+                "additionalProperties": false,
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Revision you read. A stale value is refused with `409 revision_conflict`, a missing one with `428 revision_required`."
+                  },
+                  "families": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Tabs to export. Defaults to every enabled family."
+                  },
+                  "locale": {
+                    "type": "string"
+                  },
+                  "wait": {
+                    "type": "boolean",
+                    "description": "Block until the job finishes instead of returning a queued render id."
+                  },
+                  "reuse": {
+                    "type": "boolean",
+                    "description": "Reuse an identical earlier render instead of rendering again."
+                  }
+                }
               }
             }
           }
@@ -3172,6 +3583,34 @@
       }
     },
     "/v1/shares": {
+      "get": {
+        "tags": [
+          "Other"
+        ],
+        "summary": "GET shares",
+        "description": "`GET /v1/shares`. See the endpoint table for the surrounding workflow.",
+        "operationId": "get-shares",
+        "responses": {
+          "200": {
+            "description": "Success. The body shape is documented in the endpoint table on the API reference page."
+          },
+          "400": {
+            "description": "Malformed request, invalid scene document, or a stale `expectedRevision`."
+          },
+          "401": {
+            "description": "Missing or invalid credential."
+          },
+          "403": {
+            "description": "Credential lacks the scope, or the project is outside its project scope."
+          },
+          "404": {
+            "description": "Unknown project, template, render or asset key."
+          },
+          "429": {
+            "description": "Rate limited. Back off and retry."
+          }
+        }
+      },
       "post": {
         "tags": [
           "Sharing"
